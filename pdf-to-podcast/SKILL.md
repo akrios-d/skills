@@ -52,7 +52,31 @@ on the network allowlist — worth checking again in case that changes.
      separately with a different `voice` (see step 3), then concatenate the resulting audio
      files with `ffmpeg -f concat`.
 
-3. **Synthesize speech**
+3. **Decide where synthesis happens — detect the environment, then ask**
+   You can't assume you're running on the user's own machine. Check first:
+   ```bash
+   uname -s
+   ```
+   - If this returns `Darwin`, you're executing directly on a Mac (e.g. inside Claude Code
+     running locally) — you have real access to `say`. Skip straight to 3c's Mac path, no
+     need to ask.
+   - If it returns `Linux` (true for this sandbox, most cloud tool environments, and Claude.ai
+     chat regardless of what device the person is actually typing on), you **cannot** reach
+     the user's real machine, and you have no way to detect what OS *they* are on — a Linux
+     sandbox reporting "Linux" tells you nothing about whether the person is on Windows, Mac,
+     or Linux themselves. In this case, ask them directly, e.g. via `ask_user_input_v0`:
+     - "Want me to generate the audio here now (offline, decent quality), or just write the
+       script for you to turn into audio yourself on your own computer (better quality,
+       free)?"
+     - If they want it generated now → go to 3a (MBROLA).
+     - If they'd rather do it locally → ask which OS they're on (Mac or Windows), then hand
+       them the narration script file plus the matching script (`synthesize_macos.sh` or
+       `synthesize_windows.ps1`) and the exact command to run, per 3c below. Don't make them
+       figure out the command themselves.
+   - Either way, mention the ElevenLabs option (3b) too if they might want higher quality and
+     have — or are willing to get — an API key.
+
+3a. **MBROLA (default offline path, runs right here in the sandbox)**
    ```bash
    chmod +x scripts/synthesize.sh
    scripts/synthesize.sh /home/claude/script.txt /home/claude/podcast.mp3 mb-us1 150
@@ -82,27 +106,31 @@ on the network allowlist — worth checking again in case that changes.
      limit and concatenates the resulting audio.
    - This incurs API usage costs on the user's ElevenLabs account — mention that upfront.
 
-3c. **Optional: native OS voices (Mac/Windows), when running locally on the user's machine**
-   These only work if you (or the user) are running this outside a Linux sandbox, directly on
-   a Mac or Windows PC. They're offline, free, and sound clearly better than MBROLA, though
-   still not neural-quality.
-   - **Mac** — uses the built-in `say` command:
-     ```bash
-     chmod +x scripts/synthesize_macos.sh
-     scripts/synthesize_macos.sh script.txt podcast Samantha 175
-     ```
-     Outputs `podcast.mp3` if `ffmpeg` is installed, otherwise `podcast.m4a`. List voices with
-     `say -v '?'`.
-   - **Windows** — uses the built-in `System.Speech` API via PowerShell:
-     ```powershell
-     powershell -File scripts/synthesize_windows.ps1 -InputFile script.txt -OutputFile podcast.wav -Voice "Microsoft Zira Desktop"
-     ```
-     Outputs WAV (Windows has no built-in mp3 encoder); convert with `ffmpeg` afterwards if
-     an mp3 is needed. List voices per the comment at the top of the script.
-
-   If you're Claude running this skill inside your own sandboxed bash tool, you almost
-   certainly can't reach these — they only apply when a user runs the scripts themselves, or
-   when you're operating directly on their OS (e.g. via a desktop agent).
+3c. **Native OS voices (Mac/Windows) — the local hand-off path**
+   Reached when the user says they'd rather synthesize locally (from step 3), or when you've
+   detected you're actually running on their Mac already. Offline, free, and clearly better
+   than MBROLA, though still not neural-quality.
+   - **Mac**:
+     1. Share the narration script (the `.txt` file) and `scripts/synthesize_macos.sh` with
+        the user via `present_files`.
+     2. Give them the exact command to run in Terminal:
+        ```bash
+        chmod +x synthesize_macos.sh
+        ./synthesize_macos.sh script.txt podcast Samantha 175
+        ```
+        Outputs `podcast.mp3` if they have `ffmpeg` installed, otherwise `podcast.m4a`. Point
+        them to `say -v '?'` if they want to pick a different voice.
+   - **Windows**:
+     1. Share the narration script (the `.txt` file) and `scripts/synthesize_windows.ps1` with
+        the user via `present_files`.
+     2. Give them the exact command to run in PowerShell:
+        ```powershell
+        powershell -ExecutionPolicy Bypass -File .\synthesize_windows.ps1 -InputFile .\script.txt -OutputFile .\podcast.wav -Voice "Microsoft Zira Desktop"
+        ```
+        Outputs WAV (Windows has no built-in mp3 encoder). If they want mp3, they'll need
+        `ffmpeg` installed, then: `ffmpeg -i podcast.wav -codec:a libmp3lame -qscale:a 2 podcast.mp3`.
+        If voice selection fails, point them to the voice-listing snippet in the script's
+        header comment.
 
 4. **Optional: mix in background music**
    ```bash
