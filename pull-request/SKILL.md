@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: "Generate a standardized Azure DevOps pull request from the current branch's git diff for a Java project. Use whenever the user wants to write, prepare, or fill in a PR / pull request description. Trigger on 'generate a PR', 'create a pull request', 'fill in the PR', 'build the PR description', 'prepare my pull request', or any request to turn a branch diff into a PR description. The skill reads the diff itself, pre-fills the project's PR template, asks only for what it cannot infer (one question at a time), and outputs the final PR text plus a pull_request.md file. PR output is written in English."
+description: "Generate a standardized Azure DevOps pull request from the current branch's git diff for a Java project. Use whenever the user wants to write, prepare, or fill in a PR / pull request description. Trigger on 'generate a PR', 'create a pull request', 'fill in the PR', 'build the PR description', 'prepare my pull request', or any request to turn a branch diff into a PR description. The skill reads the diff itself, pre-fills the project's PR template, asks only for what it cannot infer (one question at a time), and outputs the final PR text plus a pull_request.md file. PR output is written in English unless the user asks for another language."
 ---
 
 # Pull Request Assistant
@@ -9,8 +9,13 @@ Turns the current branch's `git diff` into a standardized, pre-filled pull reque
 a Java project, using the project's PR template. Adapted to run the diff and fill the
 template directly — no copy-pasting into a separate chat.
 
-**Output language: English.** The generated PR text and `pull_request.md` match the
-template. Keep a professional, clear, direct tone.
+**Output language: English by default.** If the user asks for another language, use it
+for the generated text and keep the template structure. Keep a professional, clear,
+direct tone.
+
+The bundled template links to Azure DevOps. If the project tracks work elsewhere (Jira,
+GitHub/GitLab issues), use that tracker's ticket key and link instead, and drop the Azure
+DevOps wording.
 
 ## Step 1 — Get the diff
 
@@ -48,7 +53,12 @@ analysis:
 - **Expected feedback / Risk areas** — derive from what the diff touches (business
   logic, integrations, concurrency, DB access, version compatibility).
 - **Unit Tests** — note added/changed test classes found in the diff.
-- Leave checkboxes unchecked unless the diff proves them.
+- Leave checkboxes unchecked unless the diff proves them. "Tests pass locally" and
+  "Build runs successfully" are only checked if you or the user actually ran them; if
+  tests were not run, write that in the validation section instead of leaving it blank.
+- If the ticket has acceptance criteria, add one line per criterion saying how the diff
+  covers it. Don't describe changes the ticket doesn't ask for as if they were required;
+  call out any extra change as such.
 
 ## Step 4 — Ask only for what's missing (one question at a time)
 

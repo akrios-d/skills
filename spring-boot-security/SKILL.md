@@ -88,6 +88,22 @@ factory.setReadTimeout(10000);    // 10s — Core may be slow under load
   URL called, HTTP status).
 - Never log Oracle result sets, tokens, or PII. Don't use `DEBUG` in production.
 
+## OAuth2 / OIDC login (when a service does use Spring Security)
+
+If a service is the OAuth2 client (for example a BFF), the "no Spring Security" rule above
+does not apply to it. Then:
+
+- Recent Spring Security versions can send PKCE with the authorization-code flow even for
+  confidential clients (check the version in use). Providers that do not support PKCE may
+  answer `invalid_request` at the token endpoint. Expose a property
+  (for example `app.oauth2.pkce.enabled`, default `true`) and, when it is `false`, strip
+  `code_challenge`, `code_challenge_method` and the `code_verifier` attribute with a custom
+  `OAuth2AuthorizationRequestResolver`.
+- Behind a proxy, set `server.forward-headers-strategy` so the generated `redirect_uri`
+  uses the public host and scheme, and register exactly that URI at the provider.
+- Enable `DEBUG` on `org.springframework.security.oauth2` temporarily to see the token
+  request, then turn it off.
+
 ## Dependencies
 
 Run `mvn dependency:check` periodically. Flag any transitive dependency at High/Critical CVE.

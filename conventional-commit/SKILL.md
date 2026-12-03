@@ -36,6 +36,29 @@ Indicate with a `!` before the colon **and/or** a `BREAKING CHANGE:` footer.
 - `feat(api)!: send email when product is shipped`
 - or footer: `BREAKING CHANGE: <description>` (MUST be uppercase). Correlates with SemVer MAJOR.
 
+## Language
+
+Write the message in **English** by default. Use another language only if the user asks
+for it or the repository's recent history clearly uses one (check `git log --oneline -10`
+and ask once if unsure). Keep the `type` keywords (`feat`, `fix`, ...) in English always.
+
+## Step 0 — Check the context
+
+```bash
+git branch --show-current
+git log --oneline -10
+```
+
+- If on the default branch (`main`/`master`/`develop`) and the work belongs to a ticket,
+  tell the user and ask whether to create/switch to a feature branch first. Don't commit
+  there silently.
+- Match the repo's conventions seen in the history (scope names, ticket references such as
+  `PROJ-123` in the subject or footer).
+- Commit hooks may modify files (e.g. bump a version in `package.json`). Check
+  `git status` after the commit and tell the user if the hook changed or left files.
+- Never bypass hooks (`--no-verify`) unless the user asks.
+- Only commit when the user asked for a commit. A question about a commit is not a request.
+
 ## Step 1 — Inspect the changes
 
 ```bash
@@ -56,6 +79,9 @@ From the diff, decide:
 - a concise **description** (imperative, ≤ ~72 chars),
 - a **body** if the change needs context,
 - **footers** for issue refs / reviewers / breaking changes.
+
+Keep each commit to one concern. Don't bundle an unrelated edit (e.g. a refactor spotted
+while fixing a bug) into the same commit; mention it or commit it separately.
 
 If the staged changes mix unrelated concerns (e.g. a feature **and** an unrelated fix),
 recommend splitting into multiple commits — that's the spirit of the spec.

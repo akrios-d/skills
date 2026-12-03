@@ -22,7 +22,9 @@ Try these in order, and stop at the first that works:
    Prefer three-dot (`...`, diff against the merge-base) over two-dot — it shows only what the branch actually adds, not unrelated drift on the base branch.
 6. **Nothing obvious** — ask the user which branch, PR link, or diff to look at. Don't guess at a base branch or silently review the wrong thing.
 
-If the diff is huge (property of hobby/monorepo changes, generated files, lockfiles), exclude generated/vendored paths so you're reading signal, not noise.
+If the diff is huge (monorepo changes, generated files, lockfiles), exclude generated/vendored paths so you're reading signal, not noise.
+
+If a ticket or spec is linked or pasted, keep it open while reviewing — it's the reference for the *Requirement coverage* and *Scope* checks below. If none is available, ask for it before judging scope.
 
 ## 2. Read beyond the diff
 
@@ -46,6 +48,11 @@ If there's a PR description, ticket, or commit messages available, skim them for
 - **Error handling** — silently swallowed errors, unguarded external/network calls, missing null checks on newly-added fields.
 - **Security basics** — input validation, injection risk, hardcoded secrets, missing auth checks on new endpoints.
 - **Scope** — is the diff doing more than the stated task needs (refactoring unrelated code, renaming things, widening permissions/behavior beyond the described bug)? Call this out as a question, since scope creep is sometimes intentional and just needs confirming.
+- **Requirement coverage** — if a ticket/description with acceptance criteria is available, list each criterion (each table row or bullet) and check the diff covers it or leaves it correctly untouched. Report criteria the diff misses (e.g. a "create" flow that the ticket mentions but the diff never touches) as findings, not just what the diff gets wrong.
+- **Stray or incidental edits** — a changed line unrelated to the ticket (a rename, a hook swap, a reformat, a refactor of an adjacent function) with no explanation in the commit or description. Ask what it is for; if it can't be justified, suggest removing it from this PR.
+- **Over-broad fix** — the change widens beyond the criteria (e.g. moving 20 fields when the ticket names one). Ask whether the extra scope is a decided requirement.
+- **Test evidence** — are there tests for the new behavior (including the negative case the ticket names)? Did the author say how they ran them? If the diff changes behavior but no test changed, say so. Don't claim tests pass unless you ran them.
+- **Version bumps and generated files** — automatic version bumps, lockfile or generated-file changes are expected noise; note them once and don't review them line by line.
 - **Fragile coordination** — cross-effect/cross-function coordination via mutable flags, refs, shared/global state, or anything relying on execution order that isn't structurally guaranteed. Worth flagging as "needs a manual test of this specific race," not necessarily as a bug.
 
 ## 5. Write the review
@@ -55,7 +62,7 @@ If there's a PR description, ticket, or commit messages available, skim them for
 - **For every finding, include the exact file path and the line or line range in the new file** where the reviewer should place the GitLab/GitHub comment — format it as `**File:** path/to/file.ext` + `**Line:** N` (or `**Lines:** N–M`). Use the right-hand (new file) line numbers from the diff.
 - Don't restate the whole diff back to the user — they can already see it.
 - Close by separating what's actually blocking from what's a question or nice-to-have, so the user knows what needs a decision before merging.
-- Reply in the same language the user used.
+- Write the review in English by default; use another language only if the user asks for it.
 - If a file or section is clean, say nothing about it — don't manufacture a finding to look thorough.
 
 ## 6. Publish the review (optional — only if user asks)

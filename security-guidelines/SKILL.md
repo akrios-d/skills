@@ -27,6 +27,11 @@ relevant stack security skill (e.g. `spring-boot-security`) on top of these.
 - No credentials, tokens, or keys in source or committed config.
 - Use environment variables or a secrets manager; reference them by name.
 - Ensure `.gitignore` covers local secret files (`.env`, key files, etc.).
+- Check config that is easy to forget: Helm/Kubernetes values, CI variables, Docker
+  files, test fixtures. A secret in a versioned `values-*.yaml` is a leaked secret.
+- If a secret was committed, pasted into a chat/ticket, or printed in a log, treat it as
+  compromised: **rotate it** and move it to a secrets manager. Removing it from the
+  latest commit is not enough, because history keeps it.
 
 ## 4. Set timeouts and limits on outbound calls
 
@@ -45,6 +50,13 @@ relevant stack security skill (e.g. `spring-boot-security`) on top of these.
 
 - Confirm where authn/authz is enforced; don't assume an upstream layer covers it.
 - Apply least privilege to credentials, tokens, DB users, and service accounts.
+- For OAuth2/OIDC logins, use the authorization-code flow on the server side and keep
+  client secrets out of the browser. Use PKCE where the identity provider supports it, and
+  verify support before relying on it: some providers reject or mishandle PKCE
+  parameters, which shows up as a generic `invalid_request`/`invalid_grant` at the token
+  endpoint. Make PKCE configurable per environment rather than hard-coded.
+- Different environments may use different identity providers. Keep issuer, client ID,
+  secret and redirect URI in per-environment config and test each one.
 
 ## 7. Dependencies
 

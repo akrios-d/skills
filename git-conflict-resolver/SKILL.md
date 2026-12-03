@@ -10,6 +10,7 @@ Resolve Git conflict markers in a working tree via `git rebase`, verify the resu
 ## Rebase-only policy
 
 - If the repo is currently mid-merge (`git status` mentions unmerged paths from a merge, or `.git/MERGE_HEAD` exists), abort the merge and redo the operation as a rebase instead: `git merge --abort` then `git rebase <target-branch>`.
+- **Exception — shared history:** rebase rewrites commits. If the branch (or the commits being replayed) has already been pushed and others may have based work on it, don't rebase without asking. Offer a merge instead, and never force-push as part of the resolution. Check with `git branch -r --contains <commit>` or `git status -sb` (ahead/behind) first.
 - If the user just says "resolve this conflict" without specifying merge vs rebase, assume rebase: drive the whole flow with `git rebase --continue` after each commit's conflicts are resolved, not a merge commit.
 - "Incoming" always means the commit currently being replayed by the rebase. Prefer that side by default when a substantive conflict is genuinely mutually exclusive, since that's normally the change actively being landed.
 - A rebase can hit conflicts on more than one commit in sequence — after each successful `git rebase --continue`, check `git status` again; if it reports a new conflict, repeat the workflow below for it.

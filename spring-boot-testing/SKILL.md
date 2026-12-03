@@ -125,6 +125,12 @@ class OrderMapperTest {
 }
 ```
 
+## Version notes
+
+- `@MockBean` is deprecated from Spring Boot 3.4 and removed in 4.0. On 3.4+ prefer
+  `@MockitoBean` (`org.springframework.test.context.bean.override.mockito`); it behaves the
+  same in `@WebMvcTest`.
+
 ## What NOT to Test
 
 - That Spring wires beans correctly

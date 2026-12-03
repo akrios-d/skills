@@ -1,6 +1,6 @@
 ---
 name: coding-guidelines
-description: "Apply this skill on any non-trivial coding task to reduce common LLM coding mistakes. Triggers: implementing a feature, fixing a bug, refactoring, or editing existing code in any language. Enforces: think before coding (state assumptions, surface tradeoffs, ask when unclear), simplicity first (minimum code, no speculative abstractions), surgical changes (touch only what the request requires, match existing style, don't refactor unrelated code), and goal-driven execution (turn the task into verifiable success criteria and loop until they pass). Biases toward caution over speed; use judgment on trivial tasks."
+description: "Apply this skill on any non-trivial coding task to reduce common LLM coding mistakes. Triggers: implementing a feature, fixing a bug, refactoring, or editing existing code in any language. Enforces: think before coding (state assumptions, surface tradeoffs, ask when unclear), simplicity first (minimum code, no speculative abstractions), surgical changes (touch only what the request requires, match existing style, don't refactor unrelated code), and goal-driven execution (turn the task into verifiable success criteria and loop until they pass), verify before claiming success (never report untested work as passing), cover every acceptance criterion of the ticket, and answer questions without editing. Biases toward caution over speed; use judgment on trivial tasks."
 ---
 
 # Coding Guidelines
@@ -65,6 +65,35 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+## 5. Verify Before You Claim
+
+**Never report "done" or "passing" for something you did not actually check.**
+
+- Run the project's real checks (tests, build, lint) for the code you touched. A fresh
+  checkout or worktree often has no dependencies installed — install them first
+  (`npm ci`, `mvn -o`, `pip install -r ...`) instead of skipping the tests.
+- If you could not run something, say so explicitly and say why ("tests not run: `vitest`
+  not installed"). Never present a weak check (`git diff --check`, a type-only compile,
+  reading the code) as if it were a test result.
+- Report what was verified, what was not, and what still needs a manual check (e.g. the
+  UI flow in a browser).
+
+## 6. Cover the Whole Requirement
+
+When the task comes from a ticket or spec, list every acceptance criterion (each row of a
+table, each bullet) and map it to a change or a test **before** you finish.
+
+- A criterion that needs no change (already correct) still gets a line saying so.
+- Don't implement only the first or most obvious criterion.
+- Don't widen the scope beyond the criteria: if a nearby fix seems useful, mention it
+  instead of bundling it.
+
+## 7. Questions Get Answers, Not Edits
+
+If the user asks a question ("is this right?", "why did we change this?"), answer it
+first, with evidence. Don't change files, commit, or push unless asked. If the answer
+suggests a change, propose it and wait.
+
 ---
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, clarifying questions come before implementation rather than after mistakes, and every "done" is backed by a check that was actually run.
